@@ -10,8 +10,8 @@ android {
         applicationId = "lk.jobsrilanka.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 6
-        versionName = "2.4"
+        versionCode = 11
+        versionName = "3.3"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -29,5 +29,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("androidx.core:core-ktx:1.13.1")
     implementation("io.coil-kt:coil-compose:2.6.0")
 }

@@ -1,13 +1,9 @@
 {
   "appName": "LK Market & Jobs",
-  "notice": "සාදරයෙන් පිළිගනිමු! රැකියා, වාහන, බඩු සහ ඉඩම් එකම තැනකින්.",
-  "latestVersionCode": 6,
-  "versionName": "2.4",
+  "latestVersionCode": 11,
+  "versionName": "3.3",
   "apkUrl": "https://github.com/Binnabsl/Job-sri-lanka/actions",
-  "forceUpdate": false,
-  "bankName": "Bank of Ceylon (BOC)",
-  "accountName": "LK Market & Jobs (Pvt) Ltd",
-  "accountNumber": "0011223344",
-  "branch": "Colombo",
-  "supportPhone": "0761928633"
+  "broadcastId": "welcome_33",
+  "broadcastTitle": "📢 LK Market & Jobs v3.3",
+  "broadcastMessage": "අලුත් Version එක සාදරයෙන් පිළිගනිමු!"
 }
