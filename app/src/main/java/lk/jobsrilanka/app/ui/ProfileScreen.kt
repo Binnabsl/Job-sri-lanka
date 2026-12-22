@@ -19,7 +19,8 @@ import lk.jobsrilanka.app.data.UserProfile
 @Composable
 fun ProfileScreen(nav: NavController, darkMode: Boolean, onToggleDark: (Boolean) -> Unit) {
     val context = LocalContext.current
-    val user = remember { AppRepository.getUser(context) }
+    val user = AppRepository.getUser(context)
+    val inboxCount = AppRepository.getInbox(context).size
 
     Scaffold(
         topBar = {
@@ -31,18 +32,67 @@ fun ProfileScreen(nav: NavController, darkMode: Boolean, onToggleDark: (Boolean)
         }
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) { Text("👤 ${user.name}", fontWeight = FontWeight.Bold); Text("📞 ${user.phone}") }
+            if (user.isLoggedIn) {
+                Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("👤 ${user.name}", fontWeight = FontWeight.Bold)
+                        if (user.phone.isNotBlank()) Text("📞 ${user.phone}")
+                        if (user.email.isNotBlank()) Text("📧 ${user.email}")
+                        if (user.isOwner) {
+                            Spacer(Modifier.height(6.dp))
+                            Surface(color = Color(0xFFFFF3E0), shape = RoundedCornerShape(8.dp)) {
+                                Text("👑 Owner Account", color = Color(0xFFE65100), fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                            }
+                        }
+                    }
+                }
+            } else {
+                Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("ඔයා Login වෙලා නැහැ", fontWeight = FontWeight.Bold)
+                        Text("ඇඩ් බලන්න Login ඕන නෑ. දැන්වීම් දාන්න පමණක් Login වන්න.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = { nav.navigate("login/profile") }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Login වන්න")
+                        }
+                    }
+                }
             }
+
+            Button(
+                onClick = { nav.navigate("inbox") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
+            ) {
+                Text("📥 Inbox / ලැබුණු පණිවිඩ ($inboxCount)", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+
             Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("🌙 Dark Mode", fontWeight = FontWeight.SemiBold)
                     Switch(checked = darkMode, onCheckedChange = onToggleDark)
                 }
             }
-            Button(onClick = { nav.navigate("admin") }, modifier = Modifier.fillMaxWidth()) { Text("👑 Owner Admin Panel") }
-            Button(onClick = { AppRepository.saveUser(context, UserProfile()); nav.navigate("login") { popUpTo("home") { inclusive = true } } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))) {
-                Text("Logout", color = Color.White)
+
+            if (user.isOwner) {
+                Button(
+                    onClick = { nav.navigate("admin") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E))
+                ) { Text("👑 Owner Admin Panel", color = Color.White, fontWeight = FontWeight.Bold) }
+            }
+
+            if (user.isLoggedIn) {
+                Button(
+                    onClick = {
+                        AppRepository.saveUser(context, UserProfile())
+                        nav.navigate("home") { popUpTo("home") { inclusive = true } }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                ) {
+                    Text("Logout", color = Color.White)
+                }
             }
         }
     }

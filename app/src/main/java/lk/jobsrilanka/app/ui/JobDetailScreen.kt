@@ -28,6 +28,11 @@ fun JobDetailScreen(nav: NavController, adId: String) {
     var ad by remember { mutableStateOf<Ad?>(null) }
     var showReport by remember { mutableStateOf(false) }
     var reportReason by remember { mutableStateOf("") }
+    var showInboxDialog by remember { mutableStateOf(false) }
+    var msgText by remember { mutableStateOf("") }
+    var senderName by remember { mutableStateOf("") }
+    var senderContact by remember { mutableStateOf("") }
+    val user = AppRepository.getUser(context)
 
     LaunchedEffect(adId) {
         val found = AppRepository.getAds(context).firstOrNull { it.id == adId }
@@ -35,6 +40,10 @@ fun JobDetailScreen(nav: NavController, adId: String) {
             val updated = found.copy(viewCount = found.viewCount + 1)
             AppRepository.updateAd(context, updated)
             ad = updated
+            if (user.isLoggedIn) {
+                senderName = user.name
+                senderContact = user.phone.ifBlank { user.email }
+            }
         }
     }
 
@@ -70,6 +79,16 @@ fun JobDetailScreen(nav: NavController, adId: String) {
                         Text("විකුණන්නා: ${item.userName} · තත්වය: ${item.condition}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+
+                Button(
+                    onClick = { showInboxDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
+                ) {
+                    Text("✉️ Inbox පණිවිඩයක් යවන්න", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+
                 Button(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${item.contactPhone}"))) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E))) {
                     Text("📞 අමතන්න (${item.contactPhone})", fontWeight = FontWeight.Bold)
                 }
@@ -82,6 +101,46 @@ fun JobDetailScreen(nav: NavController, adId: String) {
                 OutlinedButton(onClick = { showReport = true }, modifier = Modifier.fillMaxWidth()) { Text("🚩 Report කරන්න", color = Color.Red) }
             }
         }
+    }
+
+    if (showInboxDialog && ad != null) {
+        AlertDialog(
+            onDismissRequest = { showInboxDialog = false },
+            title = { Text("✉️ Inbox පණිවිඩයක් යවන්න") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = senderName, onValueChange = { senderName = it }, label = { Text("ඔයාගේ නම") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = senderContact, onValueChange = { senderContact = it }, label = { Text("Phone / Email") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = msgText, onValueChange = { msgText = it }, label = { Text("පණිවිඩය (Message)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (msgText.isBlank()) {
+                        Toast.makeText(context, "පණිවිඩයක් ලියන්න", Toast.LENGTH_SHORT).show()
+                        return@TextButton
+                    }
+                    AppRepository.addInboxMessage(
+                        context,
+                        InboxMessage(
+                            id = AppRepository.newId(),
+                            adId = ad!!.id,
+                            adTitle = ad!!.title,
+                            fromName = senderName.ifBlank { "Guest" },
+                            fromContact = senderContact.ifBlank { "No contact" },
+                            message = msgText.trim(),
+                            isRead = false
+                        )
+                    )
+                    Toast.makeText(context, "✅ පණිවිඩය Inbox එකට එකතු වුණා!", Toast.LENGTH_SHORT).show()
+                    showInboxDialog = false
+                    msgText = ""
+                }) { Text("යවන්න") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showInboxDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showReport) {

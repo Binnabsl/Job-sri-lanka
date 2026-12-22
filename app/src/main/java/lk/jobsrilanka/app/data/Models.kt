@@ -33,9 +33,23 @@ data class ReportRecord(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+data class InboxMessage(
+    val id: String = "",
+    val adId: String = "",
+    val adTitle: String = "",
+    val fromName: String = "Guest",
+    val fromContact: String = "",
+    val message: String = "",
+    val isRead: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 data class UserProfile(
-    val name: String = "", val phone: String = "",
-    val isLoggedIn: Boolean = false, val isOwner: Boolean = false
+    val name: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val isLoggedIn: Boolean = false,
+    val isOwner: Boolean = false
 )
 
 data class BankSettings(
@@ -67,7 +81,7 @@ val SUB_CATEGORIES: Map<String, List<String>> = mapOf(
 )
 
 val PACKAGES = listOf(
-    JobPackage("free", "Free", 0, 7, "දින 7 සඳහා සාමාන්‍ය පෙන්වීම"),
+    JobPackage("free", "Free", 0, 7, "දින 7 සඳහා නොමිලේ පෙන්වීම"),
     JobPackage("basic", "Basic", 300, 30, "දින 30 සඳහා විශේෂ පෙන්වීම"),
     JobPackage("premium", "Premium", 1000, 60, "දින 60 + ඉහළටම පෙන්වීම")
 )

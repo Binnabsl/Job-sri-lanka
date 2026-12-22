@@ -10,7 +10,7 @@ import java.util.UUID
 
 data class RemoteAppConfig(
     val notice: String = "සාදරයෙන් පිළිගනිමු! රැකියා, වාහන, බඩු සහ ඉඩම් එකම තැනකින්.",
-    val latestVersionCode: Int = 2,
+    val latestVersionCode: Int = 6,
     val apkUrl: String = "https://github.com/Binnabsl/Job-sri-lanka/actions",
     val forceUpdate: Boolean = false
 )
@@ -26,7 +26,7 @@ object RemoteConfigFetcher {
             val o = JSONObject(text)
             RemoteAppConfig(
                 notice = o.optString("notice", "සාදරයෙන් පිළිගනිමු!"),
-                latestVersionCode = o.optInt("latestVersionCode", 2),
+                latestVersionCode = o.optInt("latestVersionCode", 6),
                 apkUrl = o.optString("apkUrl", ""),
                 forceUpdate = o.optBoolean("forceUpdate", false)
             )
@@ -35,13 +35,27 @@ object RemoteConfigFetcher {
 }
 
 object AppRepository {
-    private const val PREFS = "job_sl_db_v4"
+    private const val PREFS = "job_sl_db_v6"
     private const val K_ADS = "ads"
     private const val K_PAY = "payments"
     private const val K_REP = "reports"
+    private const val K_INBOX = "inbox"
     private const val K_USER = "user"
     private const val K_BANK = "bank"
     private const val K_DARK = "dark"
+    private const val K_FREE_MODE = "free_mode"
+
+    // 🔐 ඔයාගේ Owner විස්තර පමණයි
+    private const val OWNER_PHONE = "0761928633"
+    private const val OWNER_EMAIL = "binnabsl@gmail.com"
+
+    fun isOwnerCredential(phoneOrEmail: String): Boolean {
+        val clean = phoneOrEmail.trim().lowercase().replace(" ", "").replace("-", "")
+        val phoneDigits = clean.removePrefix("+94").removePrefix("94").removePrefix("0")
+        return clean == OWNER_EMAIL ||
+               clean == OWNER_PHONE ||
+               phoneDigits == "761928633"
+    }
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -104,12 +118,71 @@ object AppRepository {
         val raw = prefs(context).getString(K_USER, null) ?: return UserProfile()
         return try {
             val o = JSONObject(raw)
-            UserProfile(o.optString("name"), o.optString("phone"), o.optBoolean("isLoggedIn"), o.optBoolean("isOwner"))
+            val phone = o.optString("phone")
+            val email = o.optString("email")
+            val realOwner = isOwnerCredential(phone) || isOwnerCredential(email)
+            UserProfile(
+                name = o.optString("name"),
+                phone = phone,
+                email = email,
+                isLoggedIn = o.optBoolean("isLoggedIn"),
+                isOwner = realOwner
+            )
         } catch (e: Exception) { UserProfile() }
     }
     fun saveUser(context: Context, u: UserProfile) {
-        val o = JSONObject().apply { put("name", u.name); put("phone", u.phone); put("isLoggedIn", u.isLoggedIn); put("isOwner", u.isOwner) }
+        val realOwner = isOwnerCredential(u.phone) || isOwnerCredential(u.email)
+        val fixed = u.copy(isOwner = realOwner)
+        val o = JSONObject().apply {
+            put("name", fixed.name); put("phone", fixed.phone); put("email", fixed.email)
+            put("isLoggedIn", fixed.isLoggedIn); put("isOwner", fixed.isOwner)
+        }
         prefs(context).edit().putString(K_USER, o.toString()).apply()
+    }
+
+    fun getInbox(context: Context): List<InboxMessage> {
+        val raw = prefs(context).getString(K_INBOX, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                InboxMessage(
+                    id = o.optString("id"),
+                    adId = o.optString("adId"),
+                    adTitle = o.optString("adTitle"),
+                    fromName = o.optString("fromName", "Guest"),
+                    fromContact = o.optString("fromContact", ""),
+                    message = o.optString("message", ""),
+                    isRead = o.optBoolean("isRead", false),
+                    createdAt = o.optLong("createdAt", System.currentTimeMillis())
+                )
+            }
+        } catch (e: Exception) { emptyList() }
+    }
+
+    fun saveInbox(context: Context, list: List<InboxMessage>) {
+        val arr = JSONArray()
+        list.forEach { m ->
+            arr.put(JSONObject().apply {
+                put("id", m.id); put("adId", m.adId); put("adTitle", m.adTitle)
+                put("fromName", m.fromName); put("fromContact", m.fromContact)
+                put("message", m.message); put("isRead", m.isRead); put("createdAt", m.createdAt)
+            })
+        }
+        prefs(context).edit().putString(K_INBOX, arr.toString()).apply()
+    }
+
+    fun addInboxMessage(context: Context, msg: InboxMessage) {
+        val list = getInbox(context).toMutableList()
+        list.add(0, msg)
+        saveInbox(context, list)
+    }
+
+    fun unreadInboxCount(context: Context): Int = getInbox(context).count { !it.isRead }
+
+    fun markInboxRead(context: Context) {
+        val updated = getInbox(context).map { it.copy(isRead = true) }
+        saveInbox(context, updated)
     }
 
     fun getPayments(context: Context): List<PaymentRecord> {
@@ -154,6 +227,10 @@ object AppRepository {
         val o = JSONObject().apply { put("bankName", b.bankName); put("accountName", b.accountName); put("accountNumber", b.accountNumber); put("branch", b.branch) }
         prefs(context).edit().putString(K_BANK, o.toString()).apply()
     }
+
+    // 🎁 Free Mode / 💰 Paid Mode
+    fun isFreeMode(context: Context): Boolean = prefs(context).getBoolean(K_FREE_MODE, true)
+    fun setFreeMode(context: Context, enabled: Boolean) = prefs(context).edit().putBoolean(K_FREE_MODE, enabled).apply()
 
     fun isDark(context: Context): Boolean = prefs(context).getBoolean(K_DARK, false)
     fun setDark(context: Context, dark: Boolean) = prefs(context).edit().putBoolean(K_DARK, dark).apply()

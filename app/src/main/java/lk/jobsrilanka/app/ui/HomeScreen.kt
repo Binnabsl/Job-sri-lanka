@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -42,8 +43,13 @@ fun HomeScreen(nav: NavController) {
     var selectedMainCat by remember { mutableStateOf<String?>(null) }
     var selectedProvince by remember { mutableStateOf<String?>(null) }
     var selectedCity by remember { mutableStateOf<String?>(null) }
+    var unreadCount by remember { mutableStateOf(AppRepository.unreadInboxCount(context)) }
+    val user = AppRepository.getUser(context)
 
-    LaunchedEffect(Unit) { allAds = AppRepository.getAds(context) }
+    LaunchedEffect(Unit) {
+        allAds = AppRepository.getAds(context)
+        unreadCount = AppRepository.unreadInboxCount(context)
+    }
 
     val infinite = rememberInfiniteTransition(label = "grad")
     val c1 by infinite.animateColor(
@@ -73,8 +79,16 @@ fun HomeScreen(nav: NavController) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.navigate("post") }, containerColor = Color(0xFFFF6D00), contentColor = Color.White, shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Default.Add, "Add")
+            FloatingActionButton(
+                onClick = {
+                    if (user.isLoggedIn) nav.navigate("post")
+                    else nav.navigate("login/post")
+                },
+                containerColor = Color(0xFFFF6D00),
+                contentColor = Color.White,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, "Post Ad")
             }
         }
     ) { padding ->
@@ -82,13 +96,38 @@ fun HomeScreen(nav: NavController) {
             Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(c1, c2))).padding(16.dp)) {
                 Column {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("LK Market & Jobs 🇱🇰", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("රැකියා · වාහන · බඩු · ඉඩම් · පෝන්", color = Color(0xFFD6E8FF), fontSize = 12.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text("LK Market & Jobs 🇱🇰", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                if (user.isLoggedIn) "ආයුබෝවන්, ${user.name}" else "රැකියා · වාහන · බඩු · ඉඩම් · පෝන්",
+                                color = Color(0xFFD6E8FF), fontSize = 12.sp
+                            )
                         }
-                        Row {
-                            IconButton(onClick = { nav.navigate("myads") }) { Icon(Icons.Default.List, "MyAds", tint = Color.White) }
-                            IconButton(onClick = { nav.navigate("profile") }) { Icon(Icons.Default.Person, "Profile", tint = Color.White) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (user.isOwner) {
+                                IconButton(onClick = { nav.navigate("admin") }) {
+                                    Icon(Icons.Default.Star, "Owner Admin", tint = Color(0xFFFFD54F))
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { nav.navigate("inbox") }) {
+                                    Icon(Icons.Default.Email, "Inbox", tint = Color.White)
+                                }
+                                if (unreadCount > 0) {
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(Color.Red),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("$unreadCount", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            IconButton(onClick = {
+                                if (user.isLoggedIn) nav.navigate("myads") else nav.navigate("login/myads")
+                            }) { Icon(Icons.Default.List, "MyAds", tint = Color.White) }
+                            IconButton(onClick = { nav.navigate("profile") }) {
+                                Icon(Icons.Default.Person, "Profile", tint = Color.White)
+                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))

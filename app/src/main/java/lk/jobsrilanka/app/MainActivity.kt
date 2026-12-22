@@ -39,15 +39,17 @@ class MainActivity : ComponentActivity() {
             var darkMode by remember { mutableStateOf(AppRepository.isDark(ctx)) }
             MaterialTheme(colorScheme = if (darkMode) DarkColors else LightColors) {
                 val nav = rememberNavController()
-                val user = AppRepository.getUser(ctx)
-                val startDest = if (user.isLoggedIn) "home" else "login"
-                NavHost(navController = nav, startDestination = startDest) {
-                    composable("login") { LoginScreen(nav) }
+                NavHost(navController = nav, startDestination = "home") {
+                    composable("login/{redirect}") { b ->
+                        val redirect = b.arguments?.getString("redirect") ?: "home"
+                        LoginScreen(nav, redirect)
+                    }
                     composable("home") { HomeScreen(nav) }
                     composable("post") { PostAdScreen(nav) }
                     composable("detail/{adId}") { b -> JobDetailScreen(nav, b.arguments?.getString("adId") ?: "") }
                     composable("payment/{adId}/{pkg}") { b -> PaymentScreen(nav, b.arguments?.getString("adId") ?: "", b.arguments?.getString("pkg") ?: "basic") }
                     composable("myads") { MyAdsScreen(nav) }
+                    composable("inbox") { InboxScreen(nav) }
                     composable("profile") { ProfileScreen(nav, darkMode) { darkMode = it; AppRepository.setDark(ctx, it) } }
                     composable("admin") { OwnerAdminScreen(nav) }
                 }

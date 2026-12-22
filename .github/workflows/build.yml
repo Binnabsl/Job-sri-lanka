@@ -30,7 +30,7 @@ jobs:
           STATUS=$?
           if [ $STATUS -ne 0 ]; then
             echo "========== COMPILE ERROR =========="
-            grep -E "^e: |> |error:|What went wrong|FAILURE:|Caused by:|Script compilation" build.log | head -n 40
+            grep -E "^e: |error:|What went wrong|FAILURE:|Caused by:|Script compilation" build.log | head -n 40
             echo "==================================="
           fi
           exit $STATUS

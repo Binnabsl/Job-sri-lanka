@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -30,7 +31,34 @@ import lk.jobsrilanka.app.data.*
 @Composable
 fun PostAdScreen(nav: NavController) {
     val context = LocalContext.current
-    val user = remember { AppRepository.getUser(context) }
+    val user = AppRepository.getUser(context)
+
+    if (!user.isLoggedIn) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Login අවශ්‍යයි", fontWeight = FontWeight.Bold) },
+                    navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Default.ArrowBack, "Back") } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1A237E), titleContentColor = Color.White, navigationIconContentColor = Color.White)
+                )
+            }
+        ) { pad ->
+            Box(Modifier.padding(pad).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("🔒", fontSize = 48.sp)
+                    Text("දැන්වීමක් පළ කිරීමට Login විය යුතුය", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("බලන්න Login ඕන නෑ. ඇඩ් එකක් දාන්න විතරයි Login වෙන්න ඕනේ.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = { nav.navigate("login/post") { popUpTo("home") } }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Login වන්න")
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val freeMode = remember { AppRepository.isFreeMode(context) }
+    val availablePackages = remember { if (freeMode) PACKAGES else PACKAGES.filter { it.price > 0 } }
 
     var mainCat by remember { mutableStateOf(MAIN_CATEGORIES.first()) }
     var subCat by remember { mutableStateOf(SUB_CATEGORIES[MAIN_CATEGORIES.first().id]!!.first()) }
@@ -40,9 +68,9 @@ fun PostAdScreen(nav: NavController) {
     var selectedCity by remember { mutableStateOf(PROVINCE_CITIES[PROVINCES.first()]!!.first()) }
     var priceText by remember { mutableStateOf("") }
     var condition by remember { mutableStateOf("New") }
-    var contact by remember { mutableStateOf(user.phone) }
+    var contact by remember { mutableStateOf(user.phone.ifBlank { "0770000000" }) }
     var sellerName by remember { mutableStateOf(user.name) }
-    var selectedPkg by remember { mutableStateOf(PACKAGES.first()) }
+    var selectedPkg by remember { mutableStateOf(availablePackages.first()) }
     var images by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
     var provMenu by remember { mutableStateOf(false) }
@@ -108,12 +136,16 @@ fun PostAdScreen(nav: NavController) {
             OutlinedTextField(value = sellerName, onValueChange = { sellerName = it }, label = { Text("ඔයාගේ නම") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text("දුරකථන අංකය *") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
-            Text("පැකේජය:", fontWeight = FontWeight.Bold)
-            PACKAGES.forEach { pkg ->
+            Text(
+                if (freeMode) "දැන්වීම් පැකේජය (දැනට Free Mode ක්‍රියාත්මකයි):"
+                else "ගෙවීම් පැකේජය තෝරන්න (අනිවාර්යයි):",
+                fontWeight = FontWeight.Bold
+            )
+            availablePackages.forEach { pkg ->
                 val sel = selectedPkg.id == pkg.id
                 Card(Modifier.fillMaxWidth().clickable { selectedPkg = pkg }, shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (sel) Color(0xFFFFF3E0) else MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text(pkg.name, fontWeight = FontWeight.Bold); Text(pkg.desc, fontSize = 12.sp) }
+                        Column(Modifier.weight(1f)) { Text(pkg.name, fontWeight = FontWeight.Bold); Text(pkg.desc, fontSize = 12.sp) }
                         Text(if (pkg.price == 0) "Free" else "Rs.${pkg.price}", fontWeight = FontWeight.Bold, color = Color(0xFF1A237E))
                     }
                 }
