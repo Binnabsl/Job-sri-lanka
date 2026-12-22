@@ -8,10 +8,23 @@ android {
     compileSdk = 34
     defaultConfig {
         applicationId = "lk.jobsrilanka.app"
-        minSdk = 24
+        minSdk = 21
         targetSdk = 34
         versionCode = 2
         versionName = "2.0"
+    }
+    signingConfigs {
+        create("release") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
