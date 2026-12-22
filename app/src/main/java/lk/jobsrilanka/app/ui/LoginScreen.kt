@@ -24,32 +24,21 @@ fun LoginScreen(nav: NavController) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A237E), Color(0xFF3949AB)))).padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A237E), Color(0xFF3949AB)))).padding(24.dp), contentAlignment = Alignment.Center) {
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("🇱🇰", fontSize = 44.sp)
                 Text("LK MARKET & JOBS", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1A237E))
                 Text("රැකියා · වාහන · බඩු · ඉඩම් · පෝන්", color = Color(0xFF64748B), fontSize = 13.sp)
-
-                OutlinedTextField(name, { name = it }, label = { Text("ඔයාගේ නම") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(phone, { phone = it }, label = { Text("දුරකථන අංකය (077xxxxxxx)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-
-                Button(
-                    onClick = {
-                        if (name.isBlank() || phone.length < 9) {
-                            Toast.makeText(context, "නම සහ දුරකථන අංකය දාන්න", Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        AppRepository.saveUser(context, UserProfile(name.trim(), phone.trim(), true, false))
-                        nav.navigate("home") { popUpTo("login") { inclusive = true } }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00))
-                ) { Text("ඇතුළු වන්න", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("ඔයාගේ නම") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("දුරකථන අංකය") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                Button(onClick = {
+                    if (name.isBlank() || phone.length < 9) { Toast.makeText(context, "විස්තර පුරවන්න", Toast.LENGTH_SHORT).show(); return@Button }
+                    AppRepository.saveUser(context, UserProfile(name.trim(), phone.trim(), true, false))
+                    nav.navigate("home") { popUpTo("login") { inclusive = true } }
+                }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00))) {
+                    Text("ඇතුළු වන්න", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                }
                 TextButton(onClick = {
                     AppRepository.saveUser(context, UserProfile("Owner Admin", "0770000000", true, true))
                     nav.navigate("admin") { popUpTo("login") { inclusive = true } }

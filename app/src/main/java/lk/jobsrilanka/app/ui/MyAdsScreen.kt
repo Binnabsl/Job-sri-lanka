@@ -39,13 +39,8 @@ fun MyAdsScreen(nav: NavController) {
                         Text("${ad.city} · ${ad.status.uppercase()} · ${ad.packageType}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (ad.status == "pending_payment") {
-                                Button(onClick = { nav.navigate("payment/${ad.id}/${ad.packageType}") }) { Text("Pay Now") }
-                            }
-                            OutlinedButton(onClick = {
-                                AppRepository.deleteAd(context, ad.id)
-                                ads = AppRepository.getAds(context)
-                            }) { Text("Delete", color = Color.Red) }
+                            if (ad.status == "pending_payment") Button(onClick = { nav.navigate("payment/${ad.id}/${ad.packageType}") }) { Text("Pay Now") }
+                            OutlinedButton(onClick = { AppRepository.deleteAd(context, ad.id); ads = AppRepository.getAds(context) }) { Text("Delete", color = Color.Red) }
                         }
                     }
                 }

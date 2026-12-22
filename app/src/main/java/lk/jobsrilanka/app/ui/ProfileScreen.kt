@@ -32,28 +32,18 @@ fun ProfileScreen(nav: NavController, darkMode: Boolean, onToggleDark: (Boolean)
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("👤 ${user.name}", fontWeight = FontWeight.Bold)
-                    Text("📞 ${user.phone}")
-                }
+                Column(Modifier.padding(16.dp)) { Text("👤 ${user.name}", fontWeight = FontWeight.Bold); Text("📞 ${user.phone}") }
             }
             Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("🌙 Dark Mode", fontWeight = FontWeight.SemiBold)
-                    Switch(darkMode, onCheckedChange = onToggleDark)
+                    Switch(checked = darkMode, onCheckedChange = onToggleDark)
                 }
             }
-            Button(onClick = { nav.navigate("admin") }, modifier = Modifier.fillMaxWidth()) {
-                Text("👑 Owner Admin Panel")
+            Button(onClick = { nav.navigate("admin") }, modifier = Modifier.fillMaxWidth()) { Text("👑 Owner Admin Panel") }
+            Button(onClick = { AppRepository.saveUser(context, UserProfile()); nav.navigate("login") { popUpTo("home") { inclusive = true } } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))) {
+                Text("Logout", color = Color.White)
             }
-            Button(
-                onClick = {
-                    AppRepository.saveUser(context, UserProfile())
-                    nav.navigate("login") { popUpTo("home") { inclusive = true } }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
-            ) { Text("Logout") }
         }
     }
 }

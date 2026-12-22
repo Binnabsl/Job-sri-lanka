@@ -21,31 +21,21 @@ data class Ad(
 )
 
 data class PaymentRecord(
-    val id: String = "",
-    val adId: String = "",
-    val adTitle: String = "",
-    val userName: String = "",
-    val packageType: String = "basic",
-    val amount: Int = 300,
-    val status: String = "pending",
-    val reference: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val id: String = "", val adId: String = "", val adTitle: String = "",
+    val userName: String = "", val packageType: String = "basic",
+    val amount: Int = 300, val status: String = "pending",
+    val reference: String = "", val createdAt: Long = System.currentTimeMillis()
 )
 
 data class ReportRecord(
-    val id: String = "",
-    val adId: String = "",
-    val adTitle: String = "",
-    val reason: String = "",
-    val resolved: Boolean = false,
+    val id: String = "", val adId: String = "", val adTitle: String = "",
+    val reason: String = "", val resolved: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
 
 data class UserProfile(
-    val name: String = "",
-    val phone: String = "",
-    val isLoggedIn: Boolean = false,
-    val isOwner: Boolean = false
+    val name: String = "", val phone: String = "",
+    val isLoggedIn: Boolean = false, val isOwner: Boolean = false
 )
 
 data class BankSettings(
@@ -55,19 +45,8 @@ data class BankSettings(
     val branch: String = "Colombo"
 )
 
-data class JobPackage(
-    val id: String,
-    val name: String,
-    val price: Int,
-    val days: Int,
-    val desc: String
-)
-
-data class MainCategory(
-    val id: String,
-    val title: String,
-    val emoji: String
-)
+data class JobPackage(val id: String, val name: String, val price: Int, val days: Int, val desc: String)
+data class MainCategory(val id: String, val title: String, val emoji: String)
 
 val MAIN_CATEGORIES = listOf(
     MainCategory("JOBS", "රැකියා", "💼"),

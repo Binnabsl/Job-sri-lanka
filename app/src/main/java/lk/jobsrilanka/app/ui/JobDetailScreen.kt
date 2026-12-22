@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +49,7 @@ fun JobDetailScreen(nav: NavController, adId: String) {
     ) { padding ->
         val item = ad
         if (item == null) {
-            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { Text("හමු නොවීය") }
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { Text("හමු නොවීය") }
         } else {
             Column(Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -69,25 +70,16 @@ fun JobDetailScreen(nav: NavController, adId: String) {
                         Text("විකුණන්නා: ${item.userName} · තත්වය: ${item.condition}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-
-                Button(
-                    onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${item.contactPhone}"))) },
-                    modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E))
-                ) { Text("📞 අමතන්න (${item.contactPhone})", fontWeight = FontWeight.Bold) }
-
-                Button(
-                    onClick = {
-                        val num = item.contactPhone.replace("+", "").replace(" ", "").removePrefix("0")
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/94$num")))
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366))
-                ) { Text("💬 WhatsApp", color = Color.White, fontWeight = FontWeight.Bold) }
-
-                OutlinedButton(onClick = { showReport = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("🚩 Report කරන්න", color = Color.Red)
+                Button(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${item.contactPhone}"))) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E))) {
+                    Text("📞 අමතන්න (${item.contactPhone})", fontWeight = FontWeight.Bold)
                 }
+                Button(onClick = {
+                    val num = item.contactPhone.replace("+", "").replace(" ", "").removePrefix("0")
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/94$num")))
+                }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366))) {
+                    Text("💬 WhatsApp", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = { showReport = true }, modifier = Modifier.fillMaxWidth()) { Text("🚩 Report කරන්න", color = Color.Red) }
             }
         }
     }
@@ -96,7 +88,7 @@ fun JobDetailScreen(nav: NavController, adId: String) {
         AlertDialog(
             onDismissRequest = { showReport = false },
             title = { Text("Report") },
-            text = { OutlinedTextField(reportReason, { reportReason = it }, label = { Text("හේතුව") }) },
+            text = { OutlinedTextField(value = reportReason, onValueChange = { reportReason = it }, label = { Text("හේතුව") }) },
             confirmButton = {
                 TextButton(onClick = {
                     if (ad != null) {

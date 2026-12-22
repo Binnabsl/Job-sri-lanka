@@ -91,14 +91,6 @@ object AppRepository {
     fun updateAd(context: Context, updated: Ad) { val list = getAds(context).map { if (it.id == updated.id) updated else it }; saveAds(context, list) }
     fun deleteAd(context: Context, id: String) { val list = getAds(context).filterNot { it.id == id }; saveAds(context, list) }
 
-    fun aiModerate(title: String, desc: String): String? {
-        val text = "$title $desc".lowercase()
-        val banned = listOf("lottery", "advance payment", "bank pin", "otp", "hack", "scam", "බැංකු රහස්", "ලොතරැයි")
-        for (w in banned) if (text.contains(w)) return "සැක සහිත වචනයක් හමුවීම: ($w)"
-        if (title.length < 4) return "මාතෘකාව ඉතා කෙටියි"
-        return null
-    }
-
     fun saveImageLocally(context: Context, uri: Uri): String {
         return try {
             val dir = File(context.filesDir, "ad_images").apply { mkdirs() }

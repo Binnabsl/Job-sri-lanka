@@ -37,32 +37,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val ctx = LocalContext.current
             var darkMode by remember { mutableStateOf(AppRepository.isDark(ctx)) }
-
             MaterialTheme(colorScheme = if (darkMode) DarkColors else LightColors) {
                 val nav = rememberNavController()
                 val user = AppRepository.getUser(ctx)
                 val startDest = if (user.isLoggedIn) "home" else "login"
-
                 NavHost(navController = nav, startDestination = startDest) {
                     composable("login") { LoginScreen(nav) }
                     composable("home") { HomeScreen(nav) }
                     composable("post") { PostAdScreen(nav) }
-                    composable("detail/{adId}") { backStack ->
-                        val id = backStack.arguments?.getString("adId") ?: ""
-                        JobDetailScreen(nav, id)
-                    }
-                    composable("payment/{adId}/{pkg}") { backStack ->
-                        val id = backStack.arguments?.getString("adId") ?: ""
-                        val pkg = backStack.arguments?.getString("pkg") ?: "basic"
-                        PaymentScreen(nav, id, pkg)
-                    }
+                    composable("detail/{adId}") { b -> JobDetailScreen(nav, b.arguments?.getString("adId") ?: "") }
+                    composable("payment/{adId}/{pkg}") { b -> PaymentScreen(nav, b.arguments?.getString("adId") ?: "", b.arguments?.getString("pkg") ?: "basic") }
                     composable("myads") { MyAdsScreen(nav) }
-                    composable("profile") {
-                        ProfileScreen(nav, darkMode) {
-                            darkMode = it
-                            AppRepository.setDark(ctx, it)
-                        }
-                    }
+                    composable("profile") { ProfileScreen(nav, darkMode) { darkMode = it; AppRepository.setDark(ctx, it) } }
                     composable("admin") { OwnerAdminScreen(nav) }
                 }
             }

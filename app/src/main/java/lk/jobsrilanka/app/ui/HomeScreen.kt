@@ -45,8 +45,18 @@ fun HomeScreen(nav: NavController) {
     LaunchedEffect(Unit) { allAds = AppRepository.getAds(context) }
 
     val infinite = rememberInfiniteTransition(label = "grad")
-    val c1 by infinite.animateColor(Color(0xFF1A237E), Color(0xFF283593), infiniteRepeatable(tween(2500), RepeatMode.Reverse), label = "c1")
-    val c2 by infinite.animateColor(Color(0xFF3949AB), Color(0xFF00897B), infiniteRepeatable(tween(3000), RepeatMode.Reverse), label = "c2")
+    val c1 by infinite.animateColor(
+        initialValue = Color(0xFF1A237E),
+        targetValue = Color(0xFF283593),
+        animationSpec = infiniteRepeatable(tween(2500), RepeatMode.Reverse),
+        label = "c1"
+    )
+    val c2 by infinite.animateColor(
+        initialValue = Color(0xFF3949AB),
+        targetValue = Color(0xFF00897B),
+        animationSpec = infiniteRepeatable(tween(3000), RepeatMode.Reverse),
+        label = "c2"
+    )
 
     val filtered = allAds.filter { ad ->
         val notExpired = ad.expiresAt > System.currentTimeMillis()
@@ -102,9 +112,9 @@ fun HomeScreen(nav: NavController) {
             }
 
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selectedProvince == null, { selectedProvince = null; selectedCity = null }, { Text("සියලු පළාත්") })
+                FilterChip(selected = selectedProvince == null, onClick = { selectedProvince = null; selectedCity = null }, label = { Text("සියලු පළාත්") })
                 PROVINCES.forEach { p ->
-                    FilterChip(selectedProvince == p, { selectedProvince = if (selectedProvince == p) null else p; selectedCity = null }, { Text(p.substringBefore(" (")) })
+                    FilterChip(selected = selectedProvince == p, onClick = { selectedProvince = if (selectedProvince == p) null else p; selectedCity = null }, label = { Text(p.substringBefore(" (")) })
                 }
             }
 
@@ -113,7 +123,7 @@ fun HomeScreen(nav: NavController) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AssistChip(onClick = { selectedCity = null }, label = { Text("සියලු නගර") })
                     cities.forEach { c ->
-                        FilterChip(selectedCity == c, { selectedCity = if (selectedCity == c) null else c }, { Text(c.substringBefore(" (")) })
+                        FilterChip(selected = selectedCity == c, onClick = { selectedCity = if (selectedCity == c) null else c }, label = { Text(c.substringBefore(" (")) })
                     }
                 }
             }
@@ -142,10 +152,10 @@ fun HomeScreen(nav: NavController) {
 
 @Composable
 fun MainCatChip(title: String, selected: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) Color(0xFFFF6D00) else MaterialTheme.colorScheme.surface, label = "bg")
-    val fg by animateColorAsState(if (selected) Color.White else MaterialTheme.colorScheme.onSurface, label = "fg")
-    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = bg, shadowElevation = 2.dp) {
-        Text(title, color = fg, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    val bg by animateColorAsState(targetValue = if (selected) Color(0xFFFF6D00) else MaterialTheme.colorScheme.surface, label = "bg")
+    val fg by animateColorAsState(targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, label = "fg")
+    Box(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(title, color = fg, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }
 
@@ -155,7 +165,7 @@ fun MarketCard(ad: Ad, onClick: () -> Unit) {
         "JOBS" -> "💼"; "VEHICLES" -> "🚗"; "PROPERTY" -> "🏠"
         "HOME_GOODS" -> "🛋️"; "PHONES" -> "📱"; else -> "📦"
     }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(3.dp)) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column {
             Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.linearGradient(listOf(Color(0xFFE8EAF6), Color(0xFFE0F2F1)))), contentAlignment = Alignment.Center) {
                 if (ad.images.isNotEmpty()) {

@@ -18,13 +18,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import lk.jobsrilanka.app.data.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerAdminScreen(nav: NavController) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(0) }
     var ads by remember { mutableStateOf(AppRepository.getAds(context)) }
     var payments by remember { mutableStateOf(AppRepository.getPayments(context)) }
@@ -36,7 +41,7 @@ fun OwnerAdminScreen(nav: NavController) {
     var accName by remember { mutableStateOf(bank.accountName) }
 
     LaunchedEffect(Unit) {
-        remote = RemoteConfigFetcher.fetch()
+        remote = withContext(Dispatchers.IO) { RemoteConfigFetcher.fetch() }
     }
 
     Scaffold(
@@ -50,10 +55,10 @@ fun OwnerAdminScreen(nav: NavController) {
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             TabRow(selectedTabIndex = tab) {
-                Tab(tab == 0, { tab = 0 }, { Text("Ads") })
-                Tab(tab == 1, { tab = 1 }, { Text("Payments") })
-                Tab(tab == 2, { tab = 2 }, { Text("Reports") })
-                Tab(tab == 3, { tab = 3 }, { Text("Settings") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Ads") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Payments") })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Reports") })
+                Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("Settings") })
             }
 
             when (tab) {
@@ -117,8 +122,8 @@ fun OwnerAdminScreen(nav: NavController) {
                 }
                 3 -> Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("🏦 BOC Bank Details", fontWeight = FontWeight.Bold)
-                    OutlinedTextField(accName, { accName = it }, label = { Text("Account Name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(accNum, { accNum = it }, label = { Text("Account Number") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = accName, onValueChange = { accName = it }, label = { Text("Account Name") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = accNum, onValueChange = { accNum = it }, label = { Text("Account Number") }, modifier = Modifier.fillMaxWidth())
                     Button(onClick = {
                         AppRepository.saveBank(context, BankSettings(accountName = accName, accountNumber = accNum))
                         Toast.makeText(context, "✅ Saved!", Toast.LENGTH_SHORT).show()
@@ -132,8 +137,10 @@ fun OwnerAdminScreen(nav: NavController) {
                             Text("Remote Latest Code: ${remote.latestVersionCode}")
                             Text("Notice: ${remote.notice}", fontSize = 12.sp)
                             Button(onClick = {
-                                remote = RemoteConfigFetcher.fetch()
-                                Toast.makeText(context, "Refreshed!", Toast.LENGTH_SHORT).show()
+                                scope.launch(Dispatchers.IO) {
+                                    val cfg = RemoteConfigFetcher.fetch()
+                                    withContext(Dispatchers.Main) { remote = cfg }
+                                }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Check Update Config") }
                             if (remote.apkUrl.isNotBlank()) {
                                 OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(remote.apkUrl))) }, modifier = Modifier.fillMaxWidth()) {

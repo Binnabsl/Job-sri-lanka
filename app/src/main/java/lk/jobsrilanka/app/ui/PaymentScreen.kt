@@ -51,18 +51,13 @@ fun PaymentScreen(nav: NavController, adId: String, pkgId: String) {
                     Text("Reference: $ref", color = Color(0xFFE65100), fontWeight = FontWeight.Bold)
                 }
             }
-            Button(
-                onClick = {
-                    AppRepository.addPayment(
-                        context,
-                        PaymentRecord(id = AppRepository.newId(), adId = adId, adTitle = ad?.title ?: "", userName = ad?.userName ?: "", packageType = pkg.id, amount = pkg.price, status = "pending", reference = ref)
-                    )
-                    Toast.makeText(context, "✅ ගෙවීම යවන ලදී!", Toast.LENGTH_LONG).show()
-                    nav.navigate("myads") { popUpTo("home") }
-                },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00))
-            ) { Text("✅ BOC Transfer කළා (තහවුරු කිරීමට යවන්න)", fontWeight = FontWeight.Bold) }
+            Button(onClick = {
+                AppRepository.addPayment(context, PaymentRecord(id = AppRepository.newId(), adId = adId, adTitle = ad?.title ?: "", userName = ad?.userName ?: "", packageType = pkg.id, amount = pkg.price, status = "pending", reference = ref))
+                Toast.makeText(context, "✅ ගෙවීම යවන ලදී!", Toast.LENGTH_LONG).show()
+                nav.navigate("myads") { popUpTo("home") }
+            }, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00))) {
+                Text("✅ BOC Transfer කළා (තහවුරු කිරීමට යවන්න)", fontWeight = FontWeight.Bold, color = Color.White)
+            }
         }
     }
 }
