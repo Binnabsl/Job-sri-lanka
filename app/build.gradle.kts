@@ -10,21 +10,8 @@ android {
         applicationId = "lk.jobsrilanka.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
-    }
-    signingConfigs {
-        create("release") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-    buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("release")
-        }
+        versionCode = 3
+        versionName = "2.1"
     }
     buildFeatures { compose = true }
     compileOptions {
