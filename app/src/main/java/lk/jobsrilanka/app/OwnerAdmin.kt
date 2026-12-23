@@ -61,10 +61,10 @@ fun OwnerAdminScreen(nav: NavController) {
 
     Column(Modifier.fillMaxSize()) {
         ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
-            Tab(tab == 0, { tab = 0 }, { Text("Ads") })
-            Tab(tab == 1, { tab = 1 }, { Text("Pay") })
-            Tab(tab == 2, { tab = 2 }, { Text("📢 Promo") })
-            Tab(tab == 3, { tab = 3 }, { Text("⚙️ Settings") })
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Ads") })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Pay") })
+            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("📢 Promo") })
+            Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("⚙️ Settings") })
         }
 
         when (tab) {
