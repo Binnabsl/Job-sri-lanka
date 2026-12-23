@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package lk.jobsrilanka.app
 
 import android.os.Bundle
@@ -27,10 +28,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 
 private val LightColors = lightColorScheme(
@@ -57,16 +56,11 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 Repo.getLang(ctx)
-                scope.launch(Dispatchers.IO) {
-                    Repo.syncRemotePromos(ctx)
-                    val localPromos = Repo.getPromos(ctx)
-                    if (localPromos.isNotEmpty()) {
-                        withContext(Dispatchers.Main) {
-                            topPromo = localPromos.first()
-                            delay(10000L)
-                            topPromo = null
-                        }
-                    }
+                val promos = Repo.getPromos(ctx)
+                if (promos.isNotEmpty()) {
+                    topPromo = promos.first()
+                    delay(8000L)
+                    topPromo = null
                 }
             }
 
@@ -85,7 +79,6 @@ class MainActivity : ComponentActivity() {
                         composable("admin") { OwnerAdminScreen(nav) }
                     }
 
-                    // 📢 TOP HEADS-UP NOTIFICATION BANNER (Like WhatsApp/Helakuru from top!)
                     AnimatedVisibility(
                         visible = topPromo != null,
                         enter = slideInVertically(initialOffsetY = { -it }),

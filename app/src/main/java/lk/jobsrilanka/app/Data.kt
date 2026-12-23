@@ -12,7 +12,6 @@ import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.URL
 import java.util.UUID
 
 object Loc { var current by mutableStateOf("si") }
@@ -55,7 +54,7 @@ val SUB_CATS = mapOf(
     "OTHERS" to listOf("Services","Pets","Education","Events","Fashion","Other")
 )
 val PKGS = listOf(Pkg("free",0,7), Pkg("basic",300,30), Pkg("premium",1000,60))
-fun pkgTitle(p: Pkg) = when(p.id) { "free" -> T("Free (නොමිලේ)","Free","Free"); "basic" -> "Basic (Rs.300)"; else -> "Premium (Rs.1000)" }
+fun pkgTitle(p: Pkg) = when(p.id) { "free" -> "Free (නොමිලේ)"; "basic" -> "Basic (Rs.300)"; else -> "Premium (Rs.1000)" }
 
 val PROVINCES = listOf("Western (බස්නාහිර)","Central (මධ්‍යම)","Southern (දකුණු)","Northern (උතුරු)","Eastern (නැගෙනහිර)","North Western (වයඹ)","North Central (උතුරු මැද)","Uva (ඌව)","Sabaragamuwa (සබරගමුව)")
 fun provShort(p: String): String {
@@ -94,7 +93,7 @@ object NotificationHelper {
 }
 
 object Repo {
-    private const val P = "lk_market_v11"
+    private const val P = "lk_market_v12"
     private fun sp(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE)
     const val OWNER_PHONE = "0761928633"
     const val OWNER_EMAIL = "binnabsl@gmail.com"
@@ -152,7 +151,8 @@ object Repo {
             (0 until a.length()).map {
                 val o = a.getJSONObject(it)
                 val imgs = mutableListOf<String>()
-                o.optJSONArray("images")?.let { ia -> for (i in 0 until ia.length()) imgs.add(ia.getString(i)) }
+                val ia = o.optJSONArray("images")
+                if (ia != null) { for (i in 0 until ia.length()) imgs.add(ia.getString(i)) }
                 Ad(o.optString("id"),o.optString("title"),o.optString("desc"),o.optString("mainCat","JOBS"),o.optString("subCat","Other"),o.optString("province"),o.optString("city"),o.optString("price"),o.optString("condition"),o.optString("phone"),o.optString("seller"),imgs,o.optString("pkg","free"),o.optString("status","active"),o.optLong("expiresAt",System.currentTimeMillis()+604800000L))
             }
         } catch (_: Exception) { seedAds() }
@@ -178,15 +178,11 @@ object Repo {
         } catch (_: Exception) { uri.toString() }
     }
 
-    // 📢 PROMO ALERTS (Photo + Title + Desc at Top Notification Banner)
     fun getPromos(c: Context): List<PromoAlert> {
         val r = sp(c).getString("promos", null) ?: return emptyList()
         return try {
             val a = JSONArray(r)
-            (0 until a.length()).map {
-                val o = a.getJSONObject(it)
-                PromoAlert(o.optString("id"), o.optString("title"), o.optString("desc"), o.optString("photo"), o.optString("price"), o.optLong("createdAt"))
-            }
+            (0 until a.length()).map { val o = a.getJSONObject(it); PromoAlert(o.optString("id"), o.optString("title"), o.optString("desc"), o.optString("photo"), o.optString("price"), o.optLong("createdAt")) }
         } catch (_: Exception) { emptyList() }
     }
     fun savePromos(c: Context, list: List<PromoAlert>) {
@@ -195,20 +191,14 @@ object Repo {
         sp(c).edit().putString("promos", a.toString()).apply()
     }
     fun addPromoAndNotify(c: Context, p: PromoAlert) {
-        val l = getPromos(c).toMutableList()
-        l.add(0, p)
-        savePromos(c, l)
+        val l = getPromos(c).toMutableList(); l.add(0, p); savePromos(c, l)
         NotificationHelper.show(c, "📢 ${p.title}", p.desc.ifBlank { p.price })
         addInbox(c, InboxMsg(p.id, p.title, "👑 Owner Promo", p.desc.ifBlank { p.price }, isPromo = true))
     }
 
-    // Inbox
     fun getInbox(c: Context): List<InboxMsg> {
         val r = sp(c).getString("inbox", null) ?: return emptyList()
-        return try {
-            val a = JSONArray(r)
-            (0 until a.length()).map { val o = a.getJSONObject(it); InboxMsg(o.optString("id"),o.optString("title"),o.optString("from"),o.optString("msg"),o.optBoolean("isPromo"),o.optBoolean("isRead")) }
-        } catch (_: Exception) { emptyList() }
+        return try { val a = JSONArray(r); (0 until a.length()).map { val o = a.getJSONObject(it); InboxMsg(o.optString("id"),o.optString("title"),o.optString("from"),o.optString("msg"),o.optBoolean("isPromo"),o.optBoolean("isRead")) } } catch (_: Exception) { emptyList() }
     }
     fun saveInbox(c: Context, list: List<InboxMsg>) {
         val a = JSONArray(); list.forEach { m -> a.put(JSONObject().apply { put("id",m.id); put("title",m.title); put("from",m.from); put("msg",m.msg); put("isPromo",m.isPromo); put("isRead",m.isRead) }) }
@@ -218,7 +208,6 @@ object Repo {
     fun unreadCount(c: Context) = getInbox(c).count { !it.isRead }
     fun markAllRead(c: Context) { saveInbox(c, getInbox(c).map { it.copy(isRead = true) }) }
 
-    // Payments / Reports / Bank
     fun getPayments(c: Context): List<PayRec> {
         val r = sp(c).getString("pays", null) ?: return emptyList()
         return try { val a = JSONArray(r); (0 until a.length()).map { val o = a.getJSONObject(it); PayRec(o.optString("id"),o.optString("adId"),o.optString("title"),o.optString("pkg"),o.optInt("amount"),o.optString("status"),o.optString("ref")) } } catch (_: Exception) { emptyList() }
@@ -229,14 +218,14 @@ object Repo {
     }
     fun addPayment(c: Context, p: PayRec) { val l = getPayments(c).toMutableList(); l.add(0, p); savePayments(c, l) }
 
-    fun getReports(c: Context): List<ReportRec> {
-        val r = sp(c).getString("reps", null) ?: return emptyList()
-        return try { val a = JSONArray(r); (0 until a.length()).map { val o = a.getJSONObject(it); ReportRec(o.optString("id"),o.optString("adId"),o.optString("title"),o.optString("reason")) } } catch (_: Exception) { emptyList() }
-    }
     fun addReport(c: Context, r: ReportRec) {
         val l = getReports(c).toMutableList(); l.add(0, r)
         val a = JSONArray(); l.forEach { x -> a.put(JSONObject().apply { put("id",x.id); put("adId",x.adId); put("title",x.title); put("reason",x.reason) }) }
         sp(c).edit().putString("reps", a.toString()).apply()
+    }
+    fun getReports(c: Context): List<ReportRec> {
+        val r = sp(c).getString("reps", null) ?: return emptyList()
+        return try { val a = JSONArray(r); (0 until a.length()).map { val o = a.getJSONObject(it); ReportRec(o.optString("id"),o.optString("adId"),o.optString("title"),o.optString("reason")) } } catch (_: Exception) { emptyList() }
     }
 
     fun getBank(c: Context): BankInfo {
@@ -244,25 +233,4 @@ object Repo {
         return try { val o = JSONObject(r); BankInfo(o.optString("bank","Bank of Ceylon (BOC)"),o.optString("name","LK Market & Jobs"),o.optString("acc","0011223344"),o.optString("branch","Colombo")) } catch (_: Exception) { BankInfo() }
     }
     fun saveBank(c: Context, b: BankInfo) { sp(c).edit().putString("bank", JSONObject().apply { put("bank",b.bank); put("name",b.name); put("acc",b.acc); put("branch",b.branch) }.toString()).apply() }
-
-    fun fetchRemotePromos(): List<PromoAlert> {
-        return try {
-            val conn = URL("https://raw.githubusercontent.com/Binnabsl/Job-sri-lanka/main/promos.json").openConnection()
-            conn.connectTimeout = 4000; conn.readTimeout = 4000
-            val txt = conn.getInputStream().bufferedReader().use { it.readText() }
-            val a = JSONArray(txt)
-            (0 until a.length()).map { val o = a.getJSONObject(it); PromoAlert(o.optString("id"),o.optString("title"),o.optString("desc"),o.optString("photo"),o.optString("price")) }
-        } catch (_: Exception) { emptyList() }
-    }
-
-    fun syncRemotePromos(c: Context) {
-        val remote = fetchRemotePromos()
-        if (remote.isEmpty()) return
-        val lastId = sp(c).getString("last_promo_id", "") ?: ""
-        val newest = remote.firstOrNull() ?: return
-        if (newest.id != lastId) {
-            sp(c).edit().putString("last_promo_id", newest.id).apply()
-            addPromoAndNotify(c, newest)
-        }
-    }
 }

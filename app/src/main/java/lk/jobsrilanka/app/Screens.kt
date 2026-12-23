@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package lk.jobsrilanka.app
 
 import android.content.Intent
@@ -5,8 +6,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,7 +42,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(nav: NavController, redirect: String) {
     val ctx = LocalContext.current
@@ -73,7 +71,7 @@ fun LoginScreen(nav: NavController, redirect: String) {
             )
         }
     ) { pad ->
-        Column(Modifier.padding(pad).padding(20.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(pad).padding(20.dp).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(Loc.current == "si", { Repo.setLang(ctx, "si") }, { Text("සිංහල") })
                 FilterChip(Loc.current == "ta", { Repo.setLang(ctx, "ta") }, { Text("தமிழ்") })
@@ -93,7 +91,6 @@ fun LoginScreen(nav: NavController, redirect: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
     val ctx = LocalContext.current
@@ -108,7 +105,6 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
 
     LaunchedEffect(Unit) {
         ads = Repo.getAds(ctx); promos = Repo.getPromos(ctx); unread = Repo.unreadCount(ctx)
-        if (promos.isNotEmpty()) onPromoClick(promos.first())
     }
 
     val filtered = ads.filter {
@@ -129,7 +125,6 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
         }
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            // Header
             Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF1A237E), Color(0xFF00897B)))).padding(14.dp)) {
                 Column {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -156,7 +151,6 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
                 }
             }
 
-            // 📢 Promo Strip (if owner added promos)
             if (promos.isNotEmpty()) {
                 val p = promos.first()
                 Card(
@@ -178,13 +172,11 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
                 }
             }
 
-            // Categories
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selCat == null, { selCat = null }, { Text("✨ All") })
                 MAIN_CATS.forEach { c -> FilterChip(selCat == c.id, { selCat = if (selCat == c.id) null else c.id }, { Text("${c.emoji} ${mainCatTitle(c.id)}") }) }
             }
 
-            // Provinces
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selProv == null, { selProv = null; selCity = null }, { Text(T("සියලු පළාත්","மாகாணங்கள்","Provinces")) })
                 PROVINCES.forEach { p -> FilterChip(selProv == p, { selProv = if (selProv == p) null else p; selCity = null }, { Text(provShort(p)) }) }
@@ -224,7 +216,6 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostAdScreen(nav: NavController) {
     val ctx = LocalContext.current
@@ -334,7 +325,6 @@ fun PostAdScreen(nav: NavController) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(nav: NavController, adId: String) {
     val ctx = LocalContext.current
@@ -398,7 +388,7 @@ fun PaymentScreen(nav: NavController, adId: String, pkgId: String) {
     val pkg = PKGS.firstOrNull { it.id == pkgId } ?: PKGS[1]
     val bank = remember { Repo.getBank(ctx) }
     val ref = remember { "JSL-${adId.take(6).uppercase()}" }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text(pkgTitle(pkg), fontWeight = FontWeight.Bold)
@@ -463,7 +453,7 @@ fun InboxScreen(nav: NavController) {
 fun ProfileScreen(nav: NavController, dark: Boolean, onDark: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     val user = Repo.getUser(ctx)
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("🌐 Language", fontWeight = FontWeight.Bold)
