@@ -51,13 +51,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
-            var dark by remember { mutableStateOf(Repo.isDark(ctx)) }
+            var dark by remember { mutableStateOf<Boolean>(Repo.isDark(ctx)) }
             var topPromo by remember { mutableStateOf<PromoAlert?>(null) }
 
             LaunchedEffect(Unit) {
                 Repo.getLang(ctx)
                 Repo.syncAll(ctx)
-                delay(1500L)
+                delay(1200L)
                 val promos = Repo.getPromos(ctx)
                 if (promos.isNotEmpty()) {
                     topPromo = promos.first()
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
-                                elevation = CardDefaults.cardElevation(10.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
                                 modifier = Modifier.fillMaxWidth().clickable { nav.navigate("inbox") }
                             ) {
                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

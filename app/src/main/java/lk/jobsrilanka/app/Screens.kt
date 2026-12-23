@@ -45,9 +45,9 @@ import java.io.File
 @Composable
 fun LoginScreen(nav: NavController, redirect: String) {
     val ctx = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var cred by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf<String>("") }
+    var cred by remember { mutableStateOf<String>("") }
+    var pass by remember { mutableStateOf<String>("") }
     val op = remember { Repo.getOwnerProfile(ctx) }
 
     fun doLogin(n: String, c: String, p: String) {
@@ -94,21 +94,21 @@ fun LoginScreen(nav: NavController, redirect: String) {
 @Composable
 fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
     val ctx = LocalContext.current
-    var ads by remember { mutableStateOf(Repo.getAds(ctx)) }
-    var promos by remember { mutableStateOf(Repo.getPromos(ctx)) }
-    var search by remember { mutableStateOf("") }
+    var ads by remember { mutableStateOf<List<Ad>>(Repo.getAds(ctx)) }
+    var promos by remember { mutableStateOf<List<PromoAlert>>(Repo.getPromos(ctx)) }
+    var search by remember { mutableStateOf<String>("") }
     var selCat by remember { mutableStateOf<String?>(null) }
     var selProv by remember { mutableStateOf<String?>(null) }
     var selCity by remember { mutableStateOf<String?>(null) }
-    var unread by remember { mutableStateOf(Repo.unreadCount(ctx)) }
+    var unread by remember { mutableStateOf<Int>(Repo.unreadCount(ctx)) }
     val user = Repo.getUser(ctx)
 
     LaunchedEffect(Unit) {
         while (true) {
             Repo.syncAll(ctx)
-            delay(1500L)
+            delay(1200L)
             ads = Repo.getAds(ctx); promos = Repo.getPromos(ctx); unread = Repo.unreadCount(ctx)
-            delay(7000L)
+            delay(6000L)
         }
     }
 
@@ -199,7 +199,7 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
 
             LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(filtered, key = { it.id }) { ad ->
-                    Card(Modifier.fillMaxWidth().clickable { nav.navigate("detail/${ad.id}") }, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(2.dp)) {
+                    Card(Modifier.fillMaxWidth().clickable { nav.navigate("detail/${ad.id}") }, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column {
                             Box(Modifier.fillMaxWidth().height(100.dp).background(Color(0xFFE8EAF6)), contentAlignment = Alignment.Center) {
                                 if (ad.images.isNotEmpty()) {
@@ -230,20 +230,20 @@ fun PostAdScreen(nav: NavController) {
 
     val freeMode = remember { Repo.isFreeMode(ctx) }
     val pkgs = remember { if (freeMode) PKGS else PKGS.filter { it.price > 0 } }
-    var mainCat by remember { mutableStateOf(MAIN_CATS.first().id) }
-    var subCat by remember { mutableStateOf(SUB_CATS[MAIN_CATS.first().id]!!.first()) }
-    var title by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-    var prov by remember { mutableStateOf(PROVINCES.first()) }
-    var city by remember { mutableStateOf(PROVINCE_CITIES[PROVINCES.first()]!!.first()) }
-    var price by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf(user.phone.ifBlank { "0770000000" }) }
-    var pkg by remember { mutableStateOf(pkgs.first()) }
+    var mainCat by remember { mutableStateOf<String>(MAIN_CATS.first().id) }
+    var subCat by remember { mutableStateOf<String>(SUB_CATS[MAIN_CATS.first().id]!!.first()) }
+    var title by remember { mutableStateOf<String>("") }
+    var desc by remember { mutableStateOf<String>("") }
+    var prov by remember { mutableStateOf<String>(PROVINCES.first()) }
+    var city by remember { mutableStateOf<String>(PROVINCE_CITIES[PROVINCES.first()]!!.first()) }
+    var price by remember { mutableStateOf<String>("") }
+    var phone by remember { mutableStateOf<String>(user.phone.ifBlank { "0770000000" }) }
+    var pkg by remember { mutableStateOf<Pkg>(pkgs.first()) }
     var images by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var posting by remember { mutableStateOf(false) }
+    var posting by remember { mutableStateOf<Boolean>(false) }
     var doneId by remember { mutableStateOf<String?>(null) }
-    var doneStatus by remember { mutableStateOf("active") }
-    var donePkg by remember { mutableStateOf("free") }
+    var doneStatus by remember { mutableStateOf<String>("active") }
+    var donePkg by remember { mutableStateOf<String>("free") }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> if (uris.isNotEmpty()) images = (images + uris).take(5) }
 
@@ -334,8 +334,8 @@ fun PostAdScreen(nav: NavController) {
 fun DetailScreen(nav: NavController, adId: String) {
     val ctx = LocalContext.current
     val ad = remember { Repo.getAds(ctx).firstOrNull { it.id == adId } }
-    var showMsg by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf("") }
+    var showMsg by remember { mutableStateOf<Boolean>(false) }
+    var msg by remember { mutableStateOf<String>("") }
 
     Scaffold(
         topBar = {
@@ -418,7 +418,7 @@ fun PaymentScreen(nav: NavController, adId: String, pkgId: String) {
 @Composable
 fun MyAdsScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var ads by remember { mutableStateOf(Repo.getAds(ctx)) }
+    var ads by remember { mutableStateOf<List<Ad>>(Repo.getAds(ctx)) }
     LazyColumn(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(ads, key = { it.id }) { ad ->
             Card(Modifier.fillMaxWidth()) {
@@ -438,7 +438,7 @@ fun MyAdsScreen(nav: NavController) {
 @Composable
 fun InboxScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var list by remember { mutableStateOf(Repo.getInbox(ctx)) }
+    var list by remember { mutableStateOf<List<InboxMsg>>(Repo.getInbox(ctx)) }
     LaunchedEffect(Unit) { Repo.markAllRead(ctx); list = Repo.getInbox(ctx) }
     if (list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("📭 පණිවිඩ නැහැ") }
     else LazyColumn(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

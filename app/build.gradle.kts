@@ -10,8 +10,8 @@ android {
         applicationId = "lk.jobsrilanka.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 13
-        versionName = "3.5"
+        versionCode = 14
+        versionName = "4.0"
     }
     buildFeatures { compose = true }
     compileOptions {

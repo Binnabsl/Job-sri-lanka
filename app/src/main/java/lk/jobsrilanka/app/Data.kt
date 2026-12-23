@@ -47,7 +47,7 @@ data class Pkg(val id: String, val price: Int, val days: Int)
 
 val MAIN_CATS = listOf(MainCat("JOBS","💼"), MainCat("VEHICLES","🚗"), MainCat("PROPERTY","🏠"), MainCat("HOME_GOODS","🛋️"), MainCat("PHONES","📱"), MainCat("OTHERS","📦"))
 fun mainCatTitle(id: String) = when(id) {
-    "JOBS" -> T("රැකියා","வேலைகள்","Jobs"); "VEHICLES" -> T("වාහන","வாகனங்கள்","Vehicles")
+    "JOBS" -> T("රැකියා","வேலைகள்","Jobs"); "VEHICLES" -> T("වාහන","වාහන","Vehicles")
     "PROPERTY" -> T("ඉඩම්/නිවාස","நிலம்/வீடுகள்","Property"); "HOME_GOODS" -> T("ගෙදර බඩු","வீட்டுப் பொருட்கள்","Home Goods")
     "PHONES" -> T("පෝන්/ගැජට්","போன்/கேஜெட்","Phones"); else -> T("වෙනත්","மற்றவை","Others")
 }
@@ -99,7 +99,7 @@ object NotificationHelper {
 }
 
 object Repo {
-    private const val P = "lk_market_v12"
+    private const val P = "lk_market_v14"
     private const val PROJECT_ID = "mrkaet-ef382"
     private const val API_KEY = "AIzaSyAuxq7sFo0NPgImStKVUBZCxIh6E6tN6uI"
     private const val BASE_URL = "https://firestore.googleapis.com/v1/projects/$PROJECT_ID/databases/(default)/documents"
@@ -124,7 +124,6 @@ object Repo {
     fun setFreeMode(c: Context, f: Boolean) = sp(c).edit().putBoolean("free_mode", f).apply()
     fun newId() = UUID.randomUUID().toString().take(8)
 
-    // --- Firestore REST helpers ---
     private fun httpGet(urlStr: String): String? {
         var conn: HttpURLConnection? = null
         return try {
@@ -179,20 +178,12 @@ object Repo {
         val arr = f.optJSONObject("images")?.optJSONObject("arrayValue")?.optJSONArray("values")
         if (arr != null) for (i in 0 until arr.length()) arr.optJSONObject(i)?.optString("stringValue")?.takeIf { it.isNotBlank() }?.let { imgs.add(it) }
         return Ad(
-            id = fsStr(f, "id").ifBlank { idFromName },
-            title = fsStr(f, "title"),
-            desc = fsStr(f, "desc"),
-            mainCat = fsStr(f, "mainCat").ifBlank { "JOBS" },
-            subCat = fsStr(f, "subCat").ifBlank { "Other" },
-            province = fsStr(f, "province").ifBlank { PROVINCES.first() },
-            city = fsStr(f, "city").ifBlank { "Colombo (කොළඹ)" },
-            price = fsStr(f, "price").ifBlank { "Negotiable" },
-            condition = fsStr(f, "condition").ifBlank { "New" },
-            phone = fsStr(f, "phone"),
-            seller = fsStr(f, "seller").ifBlank { "Seller" },
-            images = imgs,
-            pkg = fsStr(f, "pkg").ifBlank { "free" },
-            status = fsStr(f, "status").ifBlank { "active" },
+            id = fsStr(f, "id").ifBlank { idFromName }, title = fsStr(f, "title"), desc = fsStr(f, "desc"),
+            mainCat = fsStr(f, "mainCat").ifBlank { "JOBS" }, subCat = fsStr(f, "subCat").ifBlank { "Other" },
+            province = fsStr(f, "province").ifBlank { PROVINCES.first() }, city = fsStr(f, "city").ifBlank { "Colombo (කොළඹ)" },
+            price = fsStr(f, "price").ifBlank { "Negotiable" }, condition = fsStr(f, "condition").ifBlank { "New" },
+            phone = fsStr(f, "phone"), seller = fsStr(f, "seller").ifBlank { "Seller" }, images = imgs,
+            pkg = fsStr(f, "pkg").ifBlank { "free" }, status = fsStr(f, "status").ifBlank { "active" },
             expiresAt = fsLong(f, "expiresAt", System.currentTimeMillis() + 604800000L)
         )
     }
@@ -274,7 +265,7 @@ object Repo {
                         if (cloud.isNotEmpty()) {
                             val local = getPayments(c).associateBy { it.id }.toMutableMap()
                             cloud.forEach { local[it.id] = it }
-                            savePayments(c, local.values.sortedBy { it.id })
+                            savePayments(c, local.values.sortedBy { it.id }, false)
                         }
                     }
                 }
@@ -283,7 +274,6 @@ object Repo {
         }
     }
 
-    // --- Local + Cloud CRUD ---
     fun getUser(c: Context): UserProfile {
         val r = sp(c).getString("user", null) ?: return UserProfile()
         return try {
@@ -384,10 +374,10 @@ object Repo {
         val r = sp(c).getString("pays", null) ?: return emptyList()
         return try { val a = JSONArray(r); (0 until a.length()).map { val o = a.getJSONObject(it); PayRec(o.optString("id"),o.optString("adId"),o.optString("title"),o.optString("pkg"),o.optInt("amount"),o.optString("status"),o.optString("ref")) } } catch (_: Exception) { emptyList() }
     }
-    fun savePayments(c: Context, l: List<PayRec>) {
+    fun savePayments(c: Context, l: List<PayRec>, push: Boolean = true) {
         val a = JSONArray(); l.forEach { p -> a.put(JSONObject().apply { put("id",p.id); put("adId",p.adId); put("title",p.title); put("pkg",p.pkg); put("amount",p.amount); put("status",p.status); put("ref",p.ref) }) }
         sp(c).edit().putString("pays", a.toString()).apply()
-        l.forEach { pushPay(it) }
+        if (push) l.forEach { pushPay(it) }
     }
     fun addPayment(c: Context, p: PayRec) { val l = getPayments(c).toMutableList(); l.add(0, p); savePayments(c, l) }
 
