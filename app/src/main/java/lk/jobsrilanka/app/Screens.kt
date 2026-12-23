@@ -104,7 +104,12 @@ fun HomeScreen(nav: NavController, onPromoClick: (PromoAlert?) -> Unit) {
     val user = Repo.getUser(ctx)
 
     LaunchedEffect(Unit) {
-        ads = Repo.getAds(ctx); promos = Repo.getPromos(ctx); unread = Repo.unreadCount(ctx)
+        while (true) {
+            Repo.syncAll(ctx)
+            delay(1500L)
+            ads = Repo.getAds(ctx); promos = Repo.getPromos(ctx); unread = Repo.unreadCount(ctx)
+            delay(7000L)
+        }
     }
 
     val filtered = ads.filter {

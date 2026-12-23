@@ -11,8 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
 import java.io.File
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
+import kotlin.concurrent.thread
 
 object Loc { var current by mutableStateOf("si") }
 fun T(si: String, ta: String, en: String): String = when (Loc.current) { "ta" -> ta; "en" -> en; else -> si }
@@ -94,7 +100,13 @@ object NotificationHelper {
 
 object Repo {
     private const val P = "lk_market_v12"
+    private const val PROJECT_ID = "mrkaet-ef382"
+    private const val API_KEY = "AIzaSyAuxq7sFo0NPgImStKVUBZCxIh6E6tN6uI"
+    private const val BASE_URL = "https://firestore.googleapis.com/v1/projects/$PROJECT_ID/databases/(default)/documents"
+
+    var syncTick by mutableStateOf(0)
     private fun sp(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE)
+
     const val OWNER_PHONE = "0761928633"
     const val OWNER_EMAIL = "binnabsl@gmail.com"
 
@@ -112,6 +124,166 @@ object Repo {
     fun setFreeMode(c: Context, f: Boolean) = sp(c).edit().putBoolean("free_mode", f).apply()
     fun newId() = UUID.randomUUID().toString().take(8)
 
+    // --- Firestore REST helpers ---
+    private fun httpGet(urlStr: String): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"; connectTimeout = 6000; readTimeout = 6000
+            }
+            if (conn.responseCode in 200..299) BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() } else null
+        } catch (_: Exception) { null } finally { conn?.disconnect() }
+    }
+
+    private fun httpSend(urlStr: String, method: String, body: String? = null): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = method; connectTimeout = 6000; readTimeout = 6000
+            }
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                OutputStreamWriter(conn.outputStream).use { it.write(body); it.flush() }
+            }
+            conn.responseCode in 200..299
+        } catch (_: Exception) { false } finally { conn?.disconnect() }
+    }
+
+    private fun fsStr(f: JSONObject?, k: String): String = f?.optJSONObject(k)?.optString("stringValue") ?: ""
+    private fun fsLong(f: JSONObject?, k: String, def: Long): Long = f?.optJSONObject(k)?.optString("integerValue")?.toLongOrNull() ?: def
+
+    private fun adToFs(x: Ad) = JSONObject().apply {
+        put("id", JSONObject().put("stringValue", x.id))
+        put("title", JSONObject().put("stringValue", x.title))
+        put("desc", JSONObject().put("stringValue", x.desc))
+        put("mainCat", JSONObject().put("stringValue", x.mainCat))
+        put("subCat", JSONObject().put("stringValue", x.subCat))
+        put("province", JSONObject().put("stringValue", x.province))
+        put("city", JSONObject().put("stringValue", x.city))
+        put("price", JSONObject().put("stringValue", x.price))
+        put("condition", JSONObject().put("stringValue", x.condition))
+        put("phone", JSONObject().put("stringValue", x.phone))
+        put("seller", JSONObject().put("stringValue", x.seller))
+        val arr = JSONArray(); x.images.forEach { arr.put(JSONObject().put("stringValue", it)) }
+        put("images", JSONObject().put("arrayValue", JSONObject().put("values", arr)))
+        put("pkg", JSONObject().put("stringValue", x.pkg))
+        put("status", JSONObject().put("stringValue", x.status))
+        put("expiresAt", JSONObject().put("integerValue", x.expiresAt.toString()))
+    }
+
+    private fun fsToAd(doc: JSONObject): Ad? {
+        val idFromName = doc.optString("name").substringAfterLast("/")
+        val f = doc.optJSONObject("fields") ?: return null
+        val imgs = mutableListOf<String>()
+        val arr = f.optJSONObject("images")?.optJSONObject("arrayValue")?.optJSONArray("values")
+        if (arr != null) for (i in 0 until arr.length()) arr.optJSONObject(i)?.optString("stringValue")?.takeIf { it.isNotBlank() }?.let { imgs.add(it) }
+        return Ad(
+            id = fsStr(f, "id").ifBlank { idFromName },
+            title = fsStr(f, "title"),
+            desc = fsStr(f, "desc"),
+            mainCat = fsStr(f, "mainCat").ifBlank { "JOBS" },
+            subCat = fsStr(f, "subCat").ifBlank { "Other" },
+            province = fsStr(f, "province").ifBlank { PROVINCES.first() },
+            city = fsStr(f, "city").ifBlank { "Colombo (කොළඹ)" },
+            price = fsStr(f, "price").ifBlank { "Negotiable" },
+            condition = fsStr(f, "condition").ifBlank { "New" },
+            phone = fsStr(f, "phone"),
+            seller = fsStr(f, "seller").ifBlank { "Seller" },
+            images = imgs,
+            pkg = fsStr(f, "pkg").ifBlank { "free" },
+            status = fsStr(f, "status").ifBlank { "active" },
+            expiresAt = fsLong(f, "expiresAt", System.currentTimeMillis() + 604800000L)
+        )
+    }
+
+    private fun promoToFs(p: PromoAlert) = JSONObject().apply {
+        put("id", JSONObject().put("stringValue", p.id))
+        put("title", JSONObject().put("stringValue", p.title))
+        put("desc", JSONObject().put("stringValue", p.desc))
+        put("photo", JSONObject().put("stringValue", p.photo))
+        put("price", JSONObject().put("stringValue", p.price))
+        put("createdAt", JSONObject().put("integerValue", p.createdAt.toString()))
+    }
+
+    private fun fsToPromo(doc: JSONObject): PromoAlert? {
+        val idFromName = doc.optString("name").substringAfterLast("/")
+        val f = doc.optJSONObject("fields") ?: return null
+        val t = fsStr(f, "title"); if (t.isBlank()) return null
+        return PromoAlert(fsStr(f, "id").ifBlank { idFromName }, t, fsStr(f, "desc"), fsStr(f, "photo"), fsStr(f, "price"), fsLong(f, "createdAt", System.currentTimeMillis()))
+    }
+
+    private fun payToFs(p: PayRec) = JSONObject().apply {
+        put("id", JSONObject().put("stringValue", p.id))
+        put("adId", JSONObject().put("stringValue", p.adId))
+        put("title", JSONObject().put("stringValue", p.title))
+        put("pkg", JSONObject().put("stringValue", p.pkg))
+        put("amount", JSONObject().put("integerValue", p.amount.toString()))
+        put("status", JSONObject().put("stringValue", p.status))
+        put("ref", JSONObject().put("stringValue", p.ref))
+    }
+
+    private fun fsToPay(doc: JSONObject): PayRec? {
+        val idFromName = doc.optString("name").substringAfterLast("/")
+        val f = doc.optJSONObject("fields") ?: return null
+        return PayRec(fsStr(f, "id").ifBlank { idFromName }, fsStr(f, "adId"), fsStr(f, "title"), fsStr(f, "pkg").ifBlank { "basic" }, fsLong(f, "amount", 300L).toInt(), fsStr(f, "status").ifBlank { "pending" }, fsStr(f, "ref"))
+    }
+
+    private fun pushAd(ad: Ad) { thread { httpSend("$BASE_URL/ads/${ad.id}?key=$API_KEY", "PATCH", JSONObject().put("fields", adToFs(ad)).toString()) } }
+    private fun delAdCloud(id: String) { thread { httpSend("$BASE_URL/ads/$id?key=$API_KEY", "DELETE") } }
+    private fun pushPromo(p: PromoAlert) { thread { httpSend("$BASE_URL/promos/${p.id}?key=$API_KEY", "PATCH", JSONObject().put("fields", promoToFs(p)).toString()) } }
+    private fun pushPay(p: PayRec) { thread { httpSend("$BASE_URL/payments/${p.id}?key=$API_KEY", "PATCH", JSONObject().put("fields", payToFs(p)).toString()) } }
+
+    fun syncAll(c: Context) {
+        thread {
+            try {
+                val adsJson = httpGet("$BASE_URL/ads?key=$API_KEY")
+                if (adsJson != null) {
+                    val arr = JSONObject(adsJson).optJSONArray("documents")
+                    if (arr != null && arr.length() > 0) {
+                        val cloud = mutableListOf<Ad>()
+                        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { fsToAd(it) }?.let { cloud.add(it) }
+                        if (cloud.isNotEmpty()) {
+                            val local = getAds(c).associateBy { it.id }.toMutableMap()
+                            cloud.forEach { local[it.id] = it }
+                            saveAds(c, local.values.sortedByDescending { it.expiresAt })
+                        }
+                    } else if (arr != null && arr.length() == 0) {
+                        getAds(c).forEach { pushAd(it) }
+                    }
+                }
+                val promosJson = httpGet("$BASE_URL/promos?key=$API_KEY")
+                if (promosJson != null) {
+                    val arr = JSONObject(promosJson).optJSONArray("documents")
+                    if (arr != null && arr.length() > 0) {
+                        val cloud = mutableListOf<PromoAlert>()
+                        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { fsToPromo(it) }?.let { cloud.add(it) }
+                        if (cloud.isNotEmpty()) {
+                            val local = getPromos(c).associateBy { it.id }.toMutableMap()
+                            cloud.forEach { local[it.id] = it }
+                            savePromos(c, local.values.sortedByDescending { it.createdAt })
+                        }
+                    }
+                }
+                val paysJson = httpGet("$BASE_URL/payments?key=$API_KEY")
+                if (paysJson != null) {
+                    val arr = JSONObject(paysJson).optJSONArray("documents")
+                    if (arr != null && arr.length() > 0) {
+                        val cloud = mutableListOf<PayRec>()
+                        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { fsToPay(it) }?.let { cloud.add(it) }
+                        if (cloud.isNotEmpty()) {
+                            val local = getPayments(c).associateBy { it.id }.toMutableMap()
+                            cloud.forEach { local[it.id] = it }
+                            savePayments(c, local.values.sortedBy { it.id })
+                        }
+                    }
+                }
+                syncTick++
+            } catch (_: Exception) {}
+        }
+    }
+
+    // --- Local + Cloud CRUD ---
     fun getUser(c: Context): UserProfile {
         val r = sp(c).getString("user", null) ?: return UserProfile()
         return try {
@@ -152,7 +324,7 @@ object Repo {
                 val o = a.getJSONObject(it)
                 val imgs = mutableListOf<String>()
                 val ia = o.optJSONArray("images")
-                if (ia != null) { for (i in 0 until ia.length()) imgs.add(ia.getString(i)) }
+                if (ia != null) for (i in 0 until ia.length()) imgs.add(ia.getString(i))
                 Ad(o.optString("id"),o.optString("title"),o.optString("desc"),o.optString("mainCat","JOBS"),o.optString("subCat","Other"),o.optString("province"),o.optString("city"),o.optString("price"),o.optString("condition"),o.optString("phone"),o.optString("seller"),imgs,o.optString("pkg","free"),o.optString("status","active"),o.optLong("expiresAt",System.currentTimeMillis()+604800000L))
             }
         } catch (_: Exception) { seedAds() }
@@ -166,9 +338,9 @@ object Repo {
         }) }
         sp(c).edit().putString("ads", a.toString()).apply()
     }
-    fun addAd(c: Context, ad: Ad) { val l = getAds(c).toMutableList(); l.add(0, ad); saveAds(c, l) }
-    fun updateAd(c: Context, ad: Ad) { saveAds(c, getAds(c).map { if (it.id == ad.id) ad else it }) }
-    fun deleteAd(c: Context, id: String) { saveAds(c, getAds(c).filterNot { it.id == id }) }
+    fun addAd(c: Context, ad: Ad) { val l = getAds(c).toMutableList(); l.add(0, ad); saveAds(c, l); pushAd(ad) }
+    fun updateAd(c: Context, ad: Ad) { saveAds(c, getAds(c).map { if (it.id == ad.id) ad else it }); pushAd(ad) }
+    fun deleteAd(c: Context, id: String) { saveAds(c, getAds(c).filterNot { it.id == id }); delAdCloud(id) }
 
     fun saveLocalImage(c: Context, uri: Uri): String {
         return try {
@@ -191,7 +363,7 @@ object Repo {
         sp(c).edit().putString("promos", a.toString()).apply()
     }
     fun addPromoAndNotify(c: Context, p: PromoAlert) {
-        val l = getPromos(c).toMutableList(); l.add(0, p); savePromos(c, l)
+        val l = getPromos(c).toMutableList(); l.add(0, p); savePromos(c, l); pushPromo(p)
         NotificationHelper.show(c, "📢 ${p.title}", p.desc.ifBlank { p.price })
         addInbox(c, InboxMsg(p.id, p.title, "👑 Owner Promo", p.desc.ifBlank { p.price }, isPromo = true))
     }
@@ -215,6 +387,7 @@ object Repo {
     fun savePayments(c: Context, l: List<PayRec>) {
         val a = JSONArray(); l.forEach { p -> a.put(JSONObject().apply { put("id",p.id); put("adId",p.adId); put("title",p.title); put("pkg",p.pkg); put("amount",p.amount); put("status",p.status); put("ref",p.ref) }) }
         sp(c).edit().putString("pays", a.toString()).apply()
+        l.forEach { pushPay(it) }
     }
     fun addPayment(c: Context, p: PayRec) { val l = getPayments(c).toMutableList(); l.add(0, p); savePayments(c, l) }
 

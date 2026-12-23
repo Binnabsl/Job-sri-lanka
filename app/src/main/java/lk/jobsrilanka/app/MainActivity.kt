@@ -56,11 +56,17 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 Repo.getLang(ctx)
+                Repo.syncAll(ctx)
+                delay(1500L)
                 val promos = Repo.getPromos(ctx)
                 if (promos.isNotEmpty()) {
                     topPromo = promos.first()
                     delay(8000L)
                     topPromo = null
+                }
+                while (true) {
+                    Repo.syncAll(ctx)
+                    delay(10000L)
                 }
             }
 
